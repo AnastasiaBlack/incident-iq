@@ -1,3 +1,13 @@
 spring:
   application:
     name: incident-iq
+
+agent:
+  harness:
+    max-steps: 6
+    max-calls-per-tool: 2
+    timeout: 30s
+    allowed-tools:
+      - METRICS_TOOL
+      - LOGS_TOOL
+      - DEPLOYMENTS_TOOL

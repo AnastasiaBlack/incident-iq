@@ -1,6 +1,7 @@
 package com.incidentiq.service;
 
 import com.incidentiq.LogLevel;
+import com.incidentiq.enums.InvestigationStatus;
 import com.incidentiq.model.DeploymentDto;
 import com.incidentiq.model.IncidentRequest;
 import com.incidentiq.model.LogsDto;
@@ -58,14 +59,14 @@ class IncidentInvestigationServiceTest {
 
         // Then
         assertThat(result.service()).isEqualTo("checkout-service");
-        assertThat(result.status()).isEqualTo("COMPLETED");
+        assertThat(result.status()).isEqualTo(InvestigationStatus.COMPLETE_NO_PROGRESS);
         assertThat(result.evidence()).isEmpty();
         assertThat(result.suspectedRootCause()).isEmpty();
         assertThat(result.recommendation()).isEmpty();
 
         verify(logsTool).getLogs(arguments);
         verify(metricsTool).getMetrics(arguments);
-        verify(deploymentTool).getDeployment(arguments);
+        verify(deploymentTool).getDeployments(arguments);
     }
 
     @Test
@@ -122,7 +123,7 @@ class IncidentInvestigationServiceTest {
         mockUnchangedDeployment();
 
         when(metricsTool.getMetrics(arguments)).thenReturn(
-                new MetricsDto(latency, cpu, connectionPool)
+                List.of(new MetricsDto(latency, cpu, connectionPool))
         );
 
         // When
@@ -143,7 +144,7 @@ class IncidentInvestigationServiceTest {
         mockUnchangedDeployment();
 
         when(metricsTool.getMetrics(arguments)).thenReturn(
-                new MetricsDto(2000, 80, 80)
+                List.of(new MetricsDto(2000, 80, 80))
         );
 
         // When
@@ -159,7 +160,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyLogs();
         mockHealthyMetrics();
 
-        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
+        when(deploymentTool.getDeployments(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("2.1", 30)
         ));
@@ -180,7 +181,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyLogs();
         mockHealthyMetrics();
 
-        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
+        when(deploymentTool.getDeployments(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("2.1", 5)
         ));
@@ -208,10 +209,10 @@ class IncidentInvestigationServiceTest {
         ));
 
         when(metricsTool.getMetrics(arguments)).thenReturn(
-                new MetricsDto(2400, 24, 100)
+                List.of(new MetricsDto(2400, 24, 100))
         );
 
-        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
+        when(deploymentTool.getDeployments(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("2.1", 5)
         ));
@@ -220,7 +221,7 @@ class IncidentInvestigationServiceTest {
         var result = service.investigateIncident(request);
 
         // Then
-        assertThat(result.status()).isEqualTo("COMPLETED");
+        assertThat(result.status()).isEqualTo(InvestigationStatus.COMPLETE_ROOTCAUSE_FOUND);
 
         assertThat(result.evidence()).containsExactly(
                 "HikariPool connection timeout",
@@ -238,25 +239,37 @@ class IncidentInvestigationServiceTest {
     }
 
     @Test
-    void shouldThrowExceptionWhenDeploymentHistoryIsInsufficient() {
+    void shouldReturnNoProgressWhenDeploymentHistoryIsInsufficient() {
         // Given
         mockHealthyLogs();
         mockHealthyMetrics();
 
-        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
+        when(deploymentTool.getDeployments(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30)
         ));
 
         // When & Then
-        assertThatThrownBy(() -> service.investigateIncident(request))
-                .isInstanceOf(IndexOutOfBoundsException.class);
+        assertThat(service.investigateIncident(request).status())
+                .isEqualTo(InvestigationStatus.COMPLETE_NO_PROGRESS);
+    }
+
+    @Test
+    void detectsAbnormalMetricsAfterAHealthySample() {
+        mockHealthyLogs();
+        mockUnchangedDeployment();
+        when(metricsTool.getMetrics(arguments)).thenReturn(List.of(
+                new MetricsDto(500, 20, 30), new MetricsDto(2500, 20, 30)));
+
+        assertThat(service.investigateIncident(request).evidence())
+                .contains("p95 latency: 2500 ms")
+                .doesNotContain("p95 latency: 500 ms");
     }
 
     // Test fixtures
 
     private void mockHealthyMetrics() {
         when(metricsTool.getMetrics(arguments)).thenReturn(
-                new MetricsDto(500, 20, 30)
+                List.of(new MetricsDto(500, 20, 30))
         );
     }
 
@@ -267,7 +280,7 @@ class IncidentInvestigationServiceTest {
     }
 
     private void mockUnchangedDeployment() {
-        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
+        when(deploymentTool.getDeployments(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("1.1", 30)
         ));

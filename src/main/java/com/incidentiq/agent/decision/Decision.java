@@ -1,4 +1,4 @@
-package com.incidentiq.agent;
+package com.incidentiq.agent.decision;
 
 public sealed interface Decision {
 
