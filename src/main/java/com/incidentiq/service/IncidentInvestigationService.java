@@ -6,6 +6,7 @@ import com.incidentiq.model.InvestigationResult;
 import com.incidentiq.tool.DeploymentTool;
 import com.incidentiq.tool.LogsTool;
 import com.incidentiq.tool.MetricsTool;
+import com.incidentiq.tool.ToolArguments;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -25,9 +26,10 @@ public class IncidentInvestigationService {
     }
 
     public InvestigationResult investigateIncident(IncidentRequest incidentRequest) {
-        var metrics = metricsTool.getMetrics();
-        var logs = logsTool.getLogs();
-        var deployments = deploymentTool.getDeployment();
+        var arguments = new ToolArguments(incidentRequest.service(), null, null);
+        var metrics = metricsTool.getMetrics(arguments);
+        var logs = logsTool.getLogs(arguments);
+        var deployments = deploymentTool.getDeployment(arguments);
 
         List<String> evidence = new ArrayList<>();
         StringBuilder rootCause = new StringBuilder();

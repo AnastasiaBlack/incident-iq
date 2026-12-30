@@ -8,6 +8,7 @@ import com.incidentiq.model.MetricsDto;
 import com.incidentiq.tool.DeploymentTool;
 import com.incidentiq.tool.LogsTool;
 import com.incidentiq.tool.MetricsTool;
+import com.incidentiq.tool.ToolArguments;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,6 +44,8 @@ class IncidentInvestigationServiceTest {
                     "Investigation of checkout failures"
             );
 
+    private final ToolArguments arguments = new ToolArguments(request.service(), null, null);
+
     @Test
     void shouldCompleteInvestigationWithoutIssues() {
         // Given
@@ -60,9 +63,9 @@ class IncidentInvestigationServiceTest {
         assertThat(result.suspectedRootCause()).isEmpty();
         assertThat(result.recommendation()).isEmpty();
 
-        verify(logsTool).getLogs();
-        verify(metricsTool).getMetrics();
-        verify(deploymentTool).getDeployment();
+        verify(logsTool).getLogs(arguments);
+        verify(metricsTool).getMetrics(arguments);
+        verify(deploymentTool).getDeployment(arguments);
     }
 
     @Test
@@ -71,7 +74,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyMetrics();
         mockUnchangedDeployment();
 
-        when(logsTool.getLogs()).thenReturn(List.of(
+        when(logsTool.getLogs(arguments)).thenReturn(List.of(
                 new LogsDto("Application started", LogLevel.INFO),
                 new LogsDto("Connection timeout", LogLevel.ERROR)
         ));
@@ -90,7 +93,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyMetrics();
         mockUnchangedDeployment();
 
-        when(logsTool.getLogs()).thenReturn(List.of(
+        when(logsTool.getLogs(arguments)).thenReturn(List.of(
                 new LogsDto("First error", LogLevel.ERROR),
                 new LogsDto("Second error", LogLevel.ERROR)
         ));
@@ -118,7 +121,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyLogs();
         mockUnchangedDeployment();
 
-        when(metricsTool.getMetrics()).thenReturn(
+        when(metricsTool.getMetrics(arguments)).thenReturn(
                 new MetricsDto(latency, cpu, connectionPool)
         );
 
@@ -139,7 +142,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyLogs();
         mockUnchangedDeployment();
 
-        when(metricsTool.getMetrics()).thenReturn(
+        when(metricsTool.getMetrics(arguments)).thenReturn(
                 new MetricsDto(2000, 80, 80)
         );
 
@@ -156,7 +159,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyLogs();
         mockHealthyMetrics();
 
-        when(deploymentTool.getDeployment()).thenReturn(List.of(
+        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("2.1", 30)
         ));
@@ -177,7 +180,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyLogs();
         mockHealthyMetrics();
 
-        when(deploymentTool.getDeployment()).thenReturn(List.of(
+        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("2.1", 5)
         ));
@@ -197,18 +200,18 @@ class IncidentInvestigationServiceTest {
     @Test
     void shouldInvestigateIncidentWithMultipleIssues() {
         // Given
-        when(logsTool.getLogs()).thenReturn(List.of(
+        when(logsTool.getLogs(arguments)).thenReturn(List.of(
                 new LogsDto(
                         "HikariPool connection timeout",
                         LogLevel.ERROR
                 )
         ));
 
-        when(metricsTool.getMetrics()).thenReturn(
+        when(metricsTool.getMetrics(arguments)).thenReturn(
                 new MetricsDto(2400, 24, 100)
         );
 
-        when(deploymentTool.getDeployment()).thenReturn(List.of(
+        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("2.1", 5)
         ));
@@ -240,7 +243,7 @@ class IncidentInvestigationServiceTest {
         mockHealthyLogs();
         mockHealthyMetrics();
 
-        when(deploymentTool.getDeployment()).thenReturn(List.of(
+        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30)
         ));
 
@@ -252,19 +255,19 @@ class IncidentInvestigationServiceTest {
     // Test fixtures
 
     private void mockHealthyMetrics() {
-        when(metricsTool.getMetrics()).thenReturn(
+        when(metricsTool.getMetrics(arguments)).thenReturn(
                 new MetricsDto(500, 20, 30)
         );
     }
 
     private void mockHealthyLogs() {
-        when(logsTool.getLogs()).thenReturn(List.of(
+        when(logsTool.getLogs(arguments)).thenReturn(List.of(
                 new LogsDto("Application started", LogLevel.INFO)
         ));
     }
 
     private void mockUnchangedDeployment() {
-        when(deploymentTool.getDeployment()).thenReturn(List.of(
+        when(deploymentTool.getDeployment(arguments)).thenReturn(List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("1.1", 30)
         ));

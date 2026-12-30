@@ -7,7 +7,7 @@ import java.util.List;
 
 @Component
 public class DeploymentTool {
-    public List<DeploymentDto> getDeployment() {
+    public List<DeploymentDto> getDeployment(ToolArguments arguments) {
         return List.of(
                 new DeploymentDto("1.1", 30),
                 new DeploymentDto("2.1", 5)

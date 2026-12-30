@@ -8,7 +8,7 @@ import java.util.List;
 
 @Component
 public class LogsTool {
-    public List<LogsDto> getLogs() {
+    public List<LogsDto> getLogs(ToolArguments arguments) {
         return List.of(new LogsDto("HikariPool connection timeout", LogLevel.ERROR));
     }
 }

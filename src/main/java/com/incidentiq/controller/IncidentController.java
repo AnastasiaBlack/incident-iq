@@ -22,7 +22,7 @@ public class IncidentController {
     }
 
     @PostMapping("/agentic/investigate")
-    public InvestigationResult analyzeIncident(@Valid @RequestBody IncidentRequest request) {
+    public InvestigationResult analyzeIncidentAgentically(@Valid @RequestBody IncidentRequest request) {
         return incidentInvestigationService.investigateIncident(request);
     }
 }
