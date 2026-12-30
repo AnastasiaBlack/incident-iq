@@ -14,12 +14,15 @@ import java.util.List;
 
 @Service
 public class IncidentInvestigationService {
-    @Autowired
     public LogsTool logsTool;
-    @Autowired
     public MetricsTool metricsTool;
-    @Autowired
     public DeploymentTool deploymentTool;
+
+    public IncidentInvestigationService(LogsTool logsTool, MetricsTool metricsTool, DeploymentTool deploymentTool) {
+        this.logsTool = logsTool;
+        this.metricsTool = metricsTool;
+        this.deploymentTool = deploymentTool;
+    }
 
     public InvestigationResult investigateIncident(IncidentRequest incidentRequest) {
         var metrics = metricsTool.getMetrics();
@@ -34,9 +37,10 @@ public class IncidentInvestigationService {
             evidence.add(logs.stream().filter(log -> log.logLevel().equals(LogLevel.ERROR)).findFirst().get().logMessage());
         }
         if(metrics.cpuUsagePercent()>80||metrics.connectionPoolUsagePercent()>80||metrics.p95LatencyMs()>2000) {
-            evidence.add(String.valueOf(metrics.cpuUsagePercent()));
-            evidence.add(String.valueOf(metrics.connectionPoolUsagePercent()));
-            evidence.add(String.valueOf(metrics.p95LatencyMs()));
+            evidence.add("CPU usage: " + metrics.cpuUsagePercent() + "%");
+            evidence.add("Connection pool usage: "
+                    + metrics.connectionPoolUsagePercent() + "%");
+            evidence.add("p95 latency: " + metrics.p95LatencyMs() + " ms");
         }
         var newDeployment = deployments.get(deployments.size()-1);
         var previousDeployment = deployments.get(deployments.size()-2);
